@@ -6,6 +6,12 @@ on:
 jobs:
   derle:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CI: "1"
+      npm_config_legacy_peer_deps: "true"
+      EXPO_NO_TELEMETRY: "1"
+      GRADLE_OPTS: "-Dorg.gradle.daemon=false -Dorg.gradle.jvmargs=-Xmx3g"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -25,7 +31,7 @@ jobs:
           npx expo prebuild --platform android
       - name: APK derle
         working-directory: jarvis/android
-        run: ./gradlew assembleRelease
+        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a
       - uses: actions/upload-artifact@v4
         with:
           name: jarvis-apk
