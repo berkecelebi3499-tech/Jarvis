@@ -1,0 +1,1 @@
+deviceProfile.ts
