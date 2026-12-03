@@ -1,1 +1,1 @@
-deviceProfile.ts
+import DeviceInfo from 'react-native-device-info';
