@@ -26,7 +26,7 @@ jobs:
           npx --yes create-expo-app@latest jarvis --template blank-typescript
           cp App.tsx deviceProfile.ts jarvis/
           cd jarvis
-          npx expo install react-native-device-info
+          npx expo install react-native-device-info llama.rn
           node -e "const f=require('fs');const a=JSON.parse(f.readFileSync('app.json'));a.expo.name='JARVIS';a.expo.android={...(a.expo.android||{}),package:'com.jarvis.mobil'};f.writeFileSync('app.json',JSON.stringify(a,null,2))"
           npx expo prebuild --platform android
       - name: APK derle
