@@ -70,6 +70,7 @@ function Panel() {
   const nabiz = useRef(new Animated.Value(1)).current;
   const ctxRef = useRef<any>(null);
   const dlRef = useRef<any>(null);
+  const iptalRef = useRef(false);
   const listeRef = useRef<any>(null);
 
   const dizin = () => (FS.documentDirectory || '') + 'models/';
@@ -103,27 +104,58 @@ function Panel() {
 
   async function indir() {
     if (!m) return;
+    iptalRef.current = false;
+    let uyanik: any = null;
+    try { uyanik = require('expo-keep-awake'); await uyanik.activateKeepAwakeAsync(); } catch {}
     try {
       await FS.makeDirectoryAsync(dizin(), { intermediates: true }).catch(() => {});
       const gecici = yolu(m.ad) + '.part';
       setAsama('indiriliyor');
-      setYuzde(0);
-      const dl = FS.createDownloadResumable(modelUrl(m.ad), gecici, {}, (d: any) => {
-        if (d.totalBytesExpectedToWrite > 0) setYuzde(d.totalBytesWritten / d.totalBytesExpectedToWrite);
-      });
-      dlRef.current = dl;
-      const r: any = await dl.downloadAsync();
-      if (!r) { setAsama('indir'); return; }
-      if (r.status && r.status >= 400) throw new Error('İndirme hatası, kod: ' + r.status);
+      let tamam = false;
+      for (let deneme = 0; deneme < 30 && !tamam; deneme++) {
+        if (iptalRef.current) return;
+        try {
+          const bilgi: any = await FS.getInfoAsync(gecici);
+          const baslangic = bilgi.exists ? bilgi.size : 0;
+          const dl = FS.createDownloadResumable(
+            modelUrl(m.ad),
+            gecici,
+            {},
+            (d: any) => {
+              if (d.totalBytesExpectedToWrite > 0) setYuzde(d.totalBytesWritten / d.totalBytesExpectedToWrite);
+            },
+            baslangic > 0 ? String(baslangic) : undefined,
+          );
+          dlRef.current = dl;
+          const r: any = await dl.downloadAsync();
+          if (!r) { setAsama('indir'); return; }
+          if (r.status && r.status >= 400 && r.status !== 416) throw new Error('Sunucu kodu: ' + r.status);
+          tamam = true;
+        } catch (e) {
+          if (iptalRef.current) return;
+          hataBildir(`Bağlantı koptu, devam ediliyor (${deneme + 1}): ` + String(e));
+          await new Promise((res) => setTimeout(res, 3000));
+        }
+      }
+      if (!tamam) { setAsama('indir'); return; }
+      const son: any = await FS.getInfoAsync(gecici);
+      if (!son.exists || son.size < m.boyutGB * 1024 ** 3 * 0.7) {
+        hataBildir('İndirilen dosya eksik görünüyor, tekrar dene.');
+        setAsama('indir');
+        return;
+      }
       await FS.moveAsync({ from: gecici, to: yolu(m.ad) });
       setAsama('hazir');
     } catch (e) {
       hataBildir('İndirme: ' + String(e));
       setAsama('indir');
+    } finally {
+      try { uyanik?.deactivateKeepAwake(); } catch {}
     }
   }
 
   async function iptal() {
+    iptalRef.current = true;
     try {
       await dlRef.current?.cancelAsync();
       await FS.deleteAsync(yolu(m.ad) + '.part', { idempotent: true });
@@ -223,6 +255,7 @@ function Panel() {
           {asama === 'indiriliyor' && (
             <>
               <Gosterge etiket="İNDİRİLİYOR" deger={`%${Math.round(yuzde * 100)}`} yuzde={yuzde * 100} />
+              <Text style={s.not}>Uygulamadan çıkma, ekran açık kalsın.</Text>
               <Pressable style={s.dugme} onPress={iptal}>
                 <Text style={s.dugmeYazi}>İPTAL</Text>
               </Pressable>
