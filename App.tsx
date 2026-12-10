@@ -4,8 +4,7 @@ import * as FS from 'expo-file-system/legacy';
 
 const R = { arka: '#030b14', cyan: '#00e5ff', mavi: '#1e90ff', soluk: '#0a2a3d', yazi: '#bfefff' };
 const g: any = globalThis as any;
-const SISTEM = 'Sen JARVIS adlı, telefonda çevrimdışı çalışan bir yapay zekâ asistanısın. Türkçe, kısa ve net yanıt ver.';
-
+const SISTEM = 'Senin adın JARVIS. Telefonda çevrimdışı çalışan bir yapay zekâ asistanısın. JARVIS sensin, kullanıcı değil; kullanıcıya JARVIS diye hitap etme. Her zaman kısa ve düzgün Türkçe cevap ver.';
 let dinleyici: ((m: string) => void) | null = null;
 const bekleyen: string[] = [];
 function hataBildir(m: string) {
